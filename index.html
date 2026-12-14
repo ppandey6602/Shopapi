@@ -1,0 +1,514 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopApi Interactive System Architecture & Engineering Blueprint</title>
+  <!-- Mermaid.js for Diagrams -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark',
+      securityLevel: 'loose',
+      themeVariables: {
+        darkMode: true,
+        background: '#0b1120',
+        primaryColor: '#1e293b',
+        primaryTextColor: '#f8fafc',
+        primaryBorderColor: '#38bdf8',
+        lineColor: '#38bdf8',
+        secondaryColor: '#334155',
+        tertiaryColor: '#030712'
+      }
+    });
+  </script>
+  <style>
+    :root {
+      --bg: #030712;
+      --panel: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --border-accent: #38bdf8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 2rem 1rem; line-height: 1.6; }
+    .wrapper { max-width: 1300px; margin: 0 auto; }
+
+    header { margin-bottom: 2.5rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; }
+    h1 { font-size: 2.2rem; color: #fff; display: flex; align-items: center; gap: 0.6rem; }
+    h1 span.badge-pill { font-size: 0.8rem; background: var(--card); border: 1px solid var(--border-accent); color: var(--accent); padding: 0.2rem 0.7rem; border-radius: 9999px; }
+    p.subtitle { color: var(--muted); font-size: 1.05rem; margin-top: 0.3rem; }
+
+    .nav-tabs { display: flex; gap: 0.5rem; margin-bottom: 2rem; overflow-x: auto; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+    .tab-btn { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 0.7rem 1.3rem; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.95rem; transition: 0.2s; display: flex; align-items: center; gap: 0.5rem; }
+    .tab-btn:hover { color: #fff; border-color: var(--accent); }
+    .tab-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Interactive Component Inspector */
+    .inspector-grid { display: grid; grid-template-columns: 340px 1fr; gap: 1.5rem; margin-bottom: 2.5rem; }
+    @media (max-width: 900px) { .inspector-grid { grid-template-columns: 1fr; } }
+    .component-menu { display: flex; flex-direction: column; gap: 0.6rem; }
+    .menu-item { background: var(--card); border: 1px solid var(--border); padding: 1rem; border-radius: 10px; cursor: pointer; transition: 0.2s; text-align: left; color: var(--text); }
+    .menu-item:hover { border-color: var(--accent); transform: translateX(4px); }
+    .menu-item.active { border-color: var(--accent); background: #1e293b; box-shadow: inset 4px 0 0 var(--accent); }
+    .menu-title { font-weight: 700; font-size: 1.05rem; display: flex; justify-content: space-between; }
+    .menu-sub { font-size: 0.85rem; color: var(--muted); margin-top: 0.25rem; }
+
+    .detail-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.8rem; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); }
+    .detail-tag { display: inline-block; padding: 0.2rem 0.6rem; font-size: 0.75rem; border-radius: 4px; font-weight: 700; text-transform: uppercase; margin-bottom: 0.8rem; }
+    .tag-tier1 { background: #38bdf822; color: #38bdf8; border: 1px solid #38bdf8; }
+    .tag-tier2 { background: #fbbf2422; color: #fbbf24; border: 1px solid #fbbf24; }
+    .tag-tier3 { background: #34d39922; color: #34d399; border: 1px solid #34d399; }
+    .tag-data  { background: #a78bfa22; color: #a78bfa; border: 1px solid #a78bfa; }
+
+    .code-snippet { background: #030712; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; font-family: "Cascadia Code", Consolas, monospace; font-size: 0.85rem; color: #38bdf8; overflow-x: auto; margin-top: 1rem; }
+
+    /* Flow Simulator */
+    .flow-controller { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+    .flow-steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 1rem; }
+    @media (max-width: 900px) { .flow-steps-grid { grid-template-columns: 1fr; } }
+    .step-box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.2rem; transition: 0.3s; opacity: 0.5; position: relative; }
+    .step-box.active { opacity: 1; border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); transform: translateY(-4px); }
+    .step-num { font-size: 0.8rem; font-weight: 800; color: var(--accent); margin-bottom: 0.5rem; }
+
+    /* Mermaid Container */
+    .mermaid-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; overflow-x: auto; display: flex; justify-content: center; }
+
+    /* Libraries Section */
+    .lib-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 1.5rem; }
+    .lib-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; }
+    .lib-card:hover { border-color: var(--accent); }
+    .lib-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.8rem; }
+    .lib-badge { font-size: 0.75rem; background: var(--card); border: 1px solid var(--border-accent); color: var(--accent); padding: 0.2rem 0.6rem; border-radius: 4px; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <header>
+    <div>
+      <h1>🏬 ShopApi — 3-Tier Architecture Masterclass <span class="badge-pill">Production Ready</span></h1>
+      <p class="subtitle">Interactive visual blueprint explaining Minimal APIs, Dapper, Service Layers, Dependency Injection, and SQL Relational Grounding.</p>
+    </div>
+  </header>
+
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-inspector')">🔍 1. Architecture Inspector</button>
+    <button class="tab-btn" onclick="switchTab('tab-flow')">⚡ 2. Request Lifecycle Simulator</button>
+    <button class="tab-btn" onclick="switchTab('tab-diagram')">📐 3. System Mermaid Diagram</button>
+    <button class="tab-btn" onclick="switchTab('tab-libraries')">📦 4. Core Conceptual Libraries</button>
+    <button class="tab-btn" onclick="switchTab('tab-why')">💡 5. Why Did We Use These Features?</button>
+  </div>
+
+  <!-- TAB 1: ARCHITECTURE INSPECTOR -->
+  <div id="tab-inspector" class="tab-content active">
+    <div class="inspector-grid">
+      <div class="component-menu">
+        <div class="menu-item active" onclick="inspectComponent('program')">
+          <div class="menu-title">Program.cs <span class="tag-tier1">Tier 1</span></div>
+          <div class="menu-sub">Minimal API Hosting & Swagger Engine</div>
+        </div>
+        <div class="menu-item" onclick="inspectComponent('models')">
+          <div class="menu-title">ProductModels.cs <span class="tag-data">Contracts</span></div>
+          <div class="menu-sub">DTO Envelopes & Input/Output Records</div>
+        </div>
+        <div class="menu-item" onclick="inspectComponent('services')">
+          <div class="menu-title">WarehouseService.cs <span class="tag-tier2">Tier 2</span></div>
+          <div class="menu-sub">Business Logic & Flow Orchestration</div>
+        </div>
+        <div class="menu-item" onclick="inspectComponent('data')">
+          <div class="menu-title">WarehouseData.cs <span class="tag-tier3">Tier 3</span></div>
+          <div class="menu-sub">Dapper Querying & Atomic Transactions</div>
+        </div>
+        <div class="menu-item" onclick="inspectComponent('appsettings')">
+          <div class="menu-title">appsettings.json <span class="tag-data">Config</span></div>
+          <div class="menu-sub">Dynamic Connection String Isolation</div>
+        </div>
+        <div class="menu-item" onclick="inspectComponent('sql')">
+          <div class="menu-title">ShopDB (SQL Server) <span class="tag-tier3">Database</span></div>
+          <div class="menu-sub">Products (PK) ◄───(FK)───► Inventory</div>
+        </div>
+      </div>
+
+      <div class="detail-panel" id="detail-display">
+        <!-- Rendered by inspectComponent() JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: REQUEST LIFECYCLE SIMULATOR -->
+  <div id="tab-flow" class="tab-content">
+    <div class="flow-controller">
+      <div>
+        <h3 style="color:#fff;">Simulate an HTTP Request:</h3>
+        <p style="color:var(--muted); font-size:0.9rem;">Select an operation to watch how the 3-tier architecture processes the data from the client to SQL Server.</p>
+      </div>
+      <div style="display:flex; gap:0.5rem;">
+        <button class="tab-btn active" onclick="simulateFlow('POST')">POST /api/products (Create)</button>
+        <button class="tab-btn" onclick="simulateFlow('GET')">GET /api/products (Read All)</button>
+        <button class="tab-btn" onclick="simulateFlow('DELETE')">DELETE /api/products/{sku}</button>
+      </div>
+    </div>
+
+    <div class="flow-steps-grid">
+      <div class="step-box active" id="step-1">
+        <div class="step-num">STEP 1: CLIENT & TIER 1</div>
+        <h4 id="flow-step1-title">HTTP POST Request</h4>
+        <p style="font-size:0.85rem; color:var(--muted); margin-top:0.4rem;" id="flow-step1-desc">
+          Client sends JSON payload. Minimal API endpoint deserializes it into CreateProductRequest.
+        </p>
+        <div class="code-snippet" id="flow-step1-code">app.MapPost("/api/products", async (...) => ...)</div>
+      </div>
+
+      <div class="step-box" id="step-2">
+        <div class="step-num">STEP 2: TIER 2 SERVICE</div>
+        <h4 id="flow-step2-title">WarehouseService Check</h4>
+        <p style="font-size:0.85rem; color:var(--muted); margin-top:0.4rem;" id="flow-step2-desc">
+          Service receives DTO. Validates business constraints before touching the database layer.
+        </p>
+        <div class="code-snippet" id="flow-step2-code">await _data.CreateAsync(req);</div>
+      </div>
+
+      <div class="step-box" id="step-3">
+        <div class="step-num">STEP 3: TIER 3 DATA LAYER</div>
+        <h4 id="flow-step3-title">Dapper & Transaction</h4>
+        <p style="font-size:0.85rem; color:var(--muted); margin-top:0.4rem;" id="flow-step3-desc">
+          Opens SQL Connection, begins SqlTransaction, and executes parameterized INSERT commands.
+        </p>
+        <div class="code-snippet" id="flow-step3-code">using var tx = db.BeginTransaction();</div>
+      </div>
+
+      <div class="step-box" id="step-4">
+        <div class="step-num">STEP 4: MS SQL SERVER</div>
+        <h4 id="flow-step4-title">Atomic Relational Commit</h4>
+        <p style="font-size:0.85rem; color:var(--muted); margin-top:0.4rem;" id="flow-step4-desc">
+          Engine validates Primary Key & Foreign Key, writes to disk pages, commits transaction, returns 201 Created.
+        </p>
+        <div class="code-snippet" id="flow-step4-code">INSERT INTO Products ...; INSERT INTO Inventory ...;</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: SYSTEM MERMAID DIAGRAM (RECTIFIED SYNTAX) -->
+  <div id="tab-diagram" class="tab-content">
+    <div class="mermaid-box">
+      <div class="mermaid">
+      graph TD
+        subgraph CONSUMERS ["Clients and Presentation Tools"]
+          P1["Postman Collection (Schema 3.0)"]
+          P2["Swagger UI Dashboard (Port 5154)"]
+        end
+
+        subgraph TIER1 ["Tier 1: Presentation Layer (Program.cs)"]
+          E1["GET /api/products"]
+          E2["POST /api/products"]
+          E3["GET /api/products/{sku}"]
+          E4["PUT /api/products/{sku}"]
+          E5["DELETE /api/products/{sku}"]
+          CFG["IConfiguration (appsettings.json)"]
+        end
+
+        subgraph TIER2 ["Tier 2: Business Logic Layer (Services/)"]
+          WS["WarehouseService (IWarehouseService)"]
+        end
+
+        subgraph TIER3 ["Tier 3: Data Access Layer (Data/)"]
+          WD["WarehouseData (IWarehouseData)<br/>Dapper Object Mapper<br/>SqlTransaction Manager"]
+        end
+
+        subgraph SQL ["Microsoft SQL Server (ShopDB Engine)"]
+          T_PROD["dbo.Products (Parent Table)<br/>SKU (PK) VARCHAR(20)<br/>ItemName VARCHAR(50)<br/>Price INT"]
+          T_INV["dbo.Inventory (Child Table)<br/>SKU (FK) VARCHAR(20)<br/>Shelf VARCHAR(10)<br/>Qty INT (CHECK >= 0)"]
+          T_PROD --- T_INV
+        end
+
+        P1 --> TIER1
+        P2 --> TIER1
+        TIER1 --> WS
+        CFG -.-> WD
+        WS --> WD
+        WD --> SQL
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: CORE CONCEPTUAL LIBRARIES -->
+  <div id="tab-libraries" class="tab-content">
+    <div class="lib-grid">
+      <div class="lib-card">
+        <div>
+          <div class="lib-header">
+            <h3 style="color:var(--accent);">ADO.NET</h3>
+            <span class="lib-badge">Core Foundation</span>
+          </div>
+          <p style="color:var(--muted); font-size:0.95rem; margin-bottom:1rem;">
+            <strong>What it is:</strong> The fundamental data-access architecture built directly into the .NET runtime (interfaces like <code>IDbConnection</code>, <code>IDbTransaction</code>, and <code>IDataReader</code>).<br/><br/>
+            <strong>Why we used it:</strong> It provides low-level control over connection pooling, isolation levels, and transactional integrity without forcing a bulky ORM framework on the application.
+          </p>
+        </div>
+        <div class="code-snippet">IDbConnection CreateConnection() => new SqlConnection(_connString);</div>
+      </div>
+
+      <div class="lib-card">
+        <div>
+          <div class="lib-header">
+            <h3 style="color:var(--accent);">Microsoft.Data.SqlClient</h3>
+            <span class="lib-badge">Database Driver</span>
+          </div>
+          <p style="color:var(--muted); font-size:0.95rem; margin-bottom:1rem;">
+            <strong>What it is:</strong> Microsoft's official high-performance data provider driver connecting .NET directly to SQL Server.<br/><br/>
+            <strong>Why we used it:</strong> SQL Server communicates using the proprietary <strong>TDS (Tabular Data Stream)</strong> protocol on TCP port 1433. <code>SqlClient</code> manages binary serialization, credential authentication, TLS encryption, and memory connection pooling behind the scenes.
+          </p>
+        </div>
+        <div class="code-snippet">using var db = new SqlConnection(_connectionString);
+await db.OpenAsync();</div>
+      </div>
+
+      <div class="lib-card">
+        <div>
+          <div class="lib-header">
+            <h3 style="color:var(--accent);">Dapper</h3>
+            <span class="lib-badge">Micro-ORM</span>
+          </div>
+          <p style="color:var(--muted); font-size:0.95rem; margin-bottom:1rem;">
+            <strong>What it is:</strong> A high-performance Micro-ORM developed by Stack Overflow engineers.<br/><br/>
+            <strong>Why we used it:</strong> Pure ADO.NET requires 20+ lines of tedious, error-prone boilerplate to read SQL columns row-by-row. Dapper executes raw, optimized SQL queries and automatically transforms query outputs into strongly-typed C# records in microseconds, while providing built-in SQL injection defense via safe parameterization.
+          </p>
+        </div>
+        <div class="code-snippet">var items = await db.QueryAsync<ProductInventoryDto>(sql);
+await db.ExecuteAsync(sql, new { req.SKU, req.Price }, tx);</div>
+      </div>
+
+      <div class="lib-card">
+        <div>
+          <div class="lib-header">
+            <h3 style="color:var(--accent);">Swashbuckle.AspNetCore</h3>
+            <span class="lib-badge">API Spec & UI</span>
+          </div>
+          <p style="color:var(--muted); font-size:0.95rem; margin-bottom:1rem;">
+            <strong>What it is:</strong> An OpenAPI/Swagger engine designed for ASP.NET Core applications.<br/><br/>
+            <strong>Why we used it:</strong> It inspects our Minimal API endpoint route declarations at runtime, builds a standardized OpenAPI 3.0 metadata definition (<code>swagger.json</code>), and hosts an interactive browser UI at <code>/swagger</code> for zero-code manual testing and automated Postman collection importing.
+          </p>
+        </div>
+        <div class="code-snippet">builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+app.UseSwaggerUI();</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: WHY DID WE USE THESE FEATURES? -->
+  <div id="tab-why" class="tab-content">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(350px, 1fr)); gap:1.5rem;">
+      <div class="detail-panel">
+        <h3 style="color:var(--accent); margin-bottom:0.6rem;">1. Why Minimal APIs instead of Controllers?</h3>
+        <p style="color:var(--muted); font-size:0.95rem;">
+          Traditional ASP.NET Core controllers require creating classes, attributes, constructor injections, and boilerplate routing decorators for every entity. 
+          <strong>Minimal APIs</strong> reduce memory overhead by compiling directly into lightweight route handlers without the heavy MVC reflection tax. They start up faster and handle higher request throughput for quick-commerce workloads.
+        </p>
+      </div>
+
+      <div class="detail-panel">
+        <h3 style="color:var(--accent); margin-bottom:0.6rem;">2. Why appsettings.json instead of hardcoded strings?</h3>
+        <p style="color:var(--muted); font-size:0.95rem;">
+          Hardcoding connection strings like <code>"Server=(localdb)..."</code> inside C# code is a critical security vulnerability and breaks across environments. 
+          By reading from <code>appsettings.json</code> via <strong>IConfiguration</strong>, we can swap between LocalDB, development servers, and production Azure SQL databases without modifying or recompiling a single line of C# source code.
+        </p>
+      </div>
+
+      <div class="detail-panel">
+        <h3 style="color:var(--accent); margin-bottom:0.6rem;">3. Why Dapper instead of Entity Framework Core?</h3>
+        <p style="color:var(--muted); font-size:0.95rem;">
+          Entity Framework Core includes heavy change tracking, query translation, and in-memory object graphs. 
+          <strong>Dapper</strong> is a micro-ORM built by Stack Overflow that operates at near raw-C# ADO.NET execution speeds. It maps our exact, optimized SQL <code>INNER JOIN</code> queries straight into C# DTO records with zero overhead.
+        </p>
+      </div>
+
+      <div class="detail-panel">
+        <h3 style="color:var(--accent); margin-bottom:0.6rem;">4. Why SqlTransaction in WarehouseData?</h3>
+        <p style="color:var(--muted); font-size:0.95rem;">
+          When creating or deleting an item, changes must occur across <strong>two separate tables</strong> (<code>Products</code> and <code>Inventory</code>). 
+          Without a transaction, if the server crashed right after adding a product, you would end up with a catalog entry that has no shelf inventory ("ghost stock"). <code>SqlTransaction</code> guarantees atomicity: both writes succeed, or both roll back completely.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  const components = {
+    program: {
+      tag: "tag-tier1",
+      badge: "Tier 1: Presentation & Runtime",
+      title: "Program.cs (Minimal API Entry Point)",
+      desc: "The entry door of the application. It bootstraps the Kestrel web server, registers services into the Dependency Injection container, enables Swagger UI documentation, and defines clean HTTP route endpoints. It contains ZERO SQL queries; it strictly forwards requests to Tier 2 (IWarehouseService).",
+      code: `var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddScoped<IWarehouseData, WarehouseData>();       // Tier 3
+builder.Services.AddScoped<IWarehouseService, WarehouseService>(); // Tier 2
+var app = builder.Build();
+
+app.MapGet("/api/products", async (IWarehouseService s) => Results.Ok(await s.GetAllProductsAsync()));
+app.MapPost("/api/products", async (CreateProductRequest req, IWarehouseService s) => ...);
+app.Run();`
+    },
+    models: {
+      tag: "tag-data",
+      badge: "Data Contracts & DTOs",
+      title: "Models/ProductModels.cs (The Envelopes)",
+      desc: "Defines the exact shape of data passing over the network and between tiers. These are C# 'record' types, which are immutable, lightweight, and prevent unauthorized tampering as data flows from HTTP controllers down to the database.",
+      code: `// Combines Products + Inventory for the client
+public record ProductInventoryDto(string SKU, string ItemName, int Price, string Shelf, int Qty);
+
+// Contract for creating a new product + initial shelf stock
+public record CreateProductRequest(string SKU, string ItemName, int Price, string Shelf, int Qty);
+
+// Contract for updating price, shelf, or quantity
+public record UpdateProductRequest(int Price, string Shelf, int Qty);`
+    },
+    services: {
+      tag: "tag-tier2",
+      badge: "Tier 2: Business Logic Layer",
+      title: "Services/WarehouseService.cs (The Brain)",
+      desc: "Orchestrates warehouse operations and validates business rules. It is completely decoupled from HTTP status codes and raw SQL syntax. If you ever switch from Web API to a Console Barcode App or a Desktop WPF tool, this service class remains 100% reusable without changes.",
+      code: `public class WarehouseService : IWarehouseService
+{
+    private readonly IWarehouseData _data;
+    public WarehouseService(IWarehouseData data) => _data = data;
+
+    public async Task<IEnumerable<ProductInventoryDto>> GetAllProductsAsync() => await _data.GetAllAsync();
+    public async Task AddProductAsync(CreateProductRequest req) => await _data.CreateAsync(req);
+    public async Task UpdateProductAsync(string sku, UpdateProductRequest req) => await _data.UpdateAsync(sku, req);
+    public async Task<bool> DeleteProductAsync(string sku) => await _data.DeleteAsync(sku) > 0;
+}`
+    },
+    data: {
+      tag: "tag-tier3",
+      badge: "Tier 3: Data Access Layer",
+      title: "Data/WarehouseData.cs (The Hands)",
+      desc: "The only place in the entire application where SQL is written or executed. It reads the connection string from appsettings.json, opens TDS connections via Microsoft.Data.SqlClient, wraps multi-table writes inside SqlTransaction blocks, and uses Dapper to deserialize rows into C# objects at native speeds.",
+      code: `public async Task CreateAsync(CreateProductRequest req)
+{
+    using var db = new SqlConnection(_connectionString);
+    await db.OpenAsync();
+    using var tx = db.BeginTransaction();
+    try {
+        await db.ExecuteAsync("INSERT INTO Products ...", new { req.SKU, req.ItemName, req.Price }, tx);
+        await db.ExecuteAsync("INSERT INTO Inventory ...", new { req.SKU, req.Shelf, req.Qty }, tx);
+        tx.Commit();
+    } catch {
+        tx.Rollback();
+        throw;
+    }
+}`
+    },
+    appsettings: {
+      tag: "tag-data",
+      badge: "Configuration & Secrets",
+      title: "appsettings.json (Infrastructure Isolation)",
+      desc: "Separates physical database connection addresses from application code. The application retrieves 'DefaultConnection' at startup via .NET's built-in IConfiguration service. This allows different connection strings for LocalDB, Docker, and Cloud without recompiling.",
+      code: `{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=(localdb)\\\\MSSQLLocalDB;Database=ShopDB;Integrated Security=True;TrustServerCertificate=True;"
+  }
+}`
+    },
+    sql: {
+      tag: "tag-tier3",
+      badge: "Database Storage",
+      title: "ShopDB (Microsoft SQL Server)",
+      desc: "The single source of truth. Structured into two normalized tables: Products (parent catalog) and Inventory (physical shelf bin and quantity). Joined on SKU via a Foreign Key constraint that enforces CASCADE rules so child stock rows are cleaned up automatically when a parent product is discontinued.",
+      code: `CREATE TABLE Products (
+    SKU VARCHAR(20) PRIMARY KEY,
+    ItemName VARCHAR(50) NOT NULL,
+    Price INT NOT NULL
+);
+
+CREATE TABLE Inventory (
+    SKU VARCHAR(20) PRIMARY KEY FOREIGN KEY REFERENCES Products(SKU) ON DELETE CASCADE,
+    Shelf VARCHAR(10) NOT NULL,
+    Qty INT NOT NULL CHECK (Qty >= 0)
+);`
+    }
+  };
+
+  function inspectComponent(key) {
+    document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+
+    const c = components[key];
+    document.getElementById('detail-display').innerHTML = `
+      <span class="detail-tag ${c.tag}">${c.badge}</span>
+      <h2 style="color:#fff; margin-bottom:0.5rem;">${c.title}</h2>
+      <p style="color:var(--muted); font-size:1rem; line-height:1.6;">${c.desc}</p>
+      <div class="code-snippet">${escapeHtml(c.code)}</div>
+    `;
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  const flows = {
+    POST: {
+      s1: { title: "Client POST Payload", desc: "Client sends JSON: { sku: 'CHIPS', itemName: 'Lays', price: 20, shelf: 'Shelf-E', qty: 50 }.", code: "POST /api/products\nHost: localhost:5154" },
+      s2: { title: "Service Validation", desc: "WarehouseService receives CreateProductRequest and validates rules before calling data tier.", code: "await _data.CreateAsync(req);" },
+      s3: { title: "Transaction Started", desc: "WarehouseData opens SqlConnection and starts an atomic SqlTransaction block.", code: "using var tx = db.BeginTransaction();" },
+      s4: { title: "2-Table Atomic Commit", desc: "Dapper executes 2 INSERT queries into Products and Inventory. Commits to ShopDB.", code: "COMMIT TRANSACTION;\nHTTP 201 Created" }
+    },
+    GET: {
+      s1: { title: "Client GET Request", desc: "Client calls GET /api/products expecting the full store inventory.", code: "GET /api/products\nAccept: application/json" },
+      s2: { title: "Service Passthrough", desc: "WarehouseService forwards query directly to data access layer.", code: "return await _data.GetAllAsync();" },
+      s3: { title: "Dapper SQL Query", desc: "Dapper executes parameterized INNER JOIN across Products and Inventory tables.", code: "SELECT p.*, i.Shelf, i.Qty FROM Products p JOIN Inventory i ON p.SKU = i.SKU" },
+      s4: { title: "Result Deserialization", desc: "SQL Server streams rows over TDS protocol. Dapper maps to List<ProductInventoryDto>.", code: "HTTP 200 OK\n[ { sku: 'MILK', ... } ]" }
+    },
+    DELETE: {
+      s1: { title: "Client DELETE Request", desc: "Client calls DELETE /api/products/CHIPS specifying the SKU path parameter.", code: "DELETE /api/products/CHIPS" },
+      s2: { title: "Service Orchestration", desc: "WarehouseService asks data layer to remove product and checks if rows affected > 0.", code: "bool deleted = await _data.DeleteAsync(sku) > 0;" },
+      s3: { title: "Two-Phase Safe SQL", desc: "Deletes child row in Inventory FIRST, then parent row in Products SECOND.", code: "DELETE FROM Inventory WHERE SKU = @SKU;\nDELETE FROM Products WHERE SKU = @SKU;" },
+      s4: { title: "Clean DB State", desc: "Both rows removed atomically. Returns confirmation message to client.", code: "HTTP 200 OK\n{ message: 'SKU deleted' }" }
+    }
+  };
+
+  function simulateFlow(type) {
+    document.querySelectorAll('.flow-controller button').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+
+    const f = flows[type];
+    for (let i = 1; i <= 4; i++) {
+      const step = f[`s${i}`];
+      document.getElementById(`flow-step${i}-title`).textContent = step.title;
+      document.getElementById(`flow-step${i}-desc`).textContent = step.desc;
+      document.getElementById(`flow-step${i}-code`).textContent = step.code;
+    }
+
+    for (let i = 1; i <= 4; i++) {
+      setTimeout(() => {
+        document.querySelectorAll('.step-box').forEach(b => b.classList.remove('active'));
+        document.getElementById(`step-${i}`).classList.add('active');
+      }, (i - 1) * 350);
+    }
+  }
+
+  inspectComponent('program');
+</script>
+</body>
+</html>

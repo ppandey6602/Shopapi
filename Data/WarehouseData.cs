@@ -10,7 +10,7 @@ public interface IWarehouseData
     Task<IEnumerable<ProductInventoryDto>> GetAllAsync();
     Task<ProductInventoryDto?> GetBySkuAsync(string sku);
     Task CreateAsync(CreateProductRequest req);
-    Task UpdateAsync(string sku, UpdateProductRequest req);
+    Task<int> UpdateAsync(string sku, UpdateProductRequest req);
     Task<int> DeleteAsync(string sku);
 }
 
@@ -23,7 +23,7 @@ public class WarehouseData : IWarehouseData
         _connectionString = configuration.GetConnectionString("DefaultConnection")!;
     }
 
-    private IDbConnection CreateConnection() => new SqlConnection(_connectionString);
+    private SqlConnection CreateConnection() => new(_connectionString);
 
     public async Task<IEnumerable<ProductInventoryDto>> GetAllAsync()
     {
@@ -50,16 +50,18 @@ public class WarehouseData : IWarehouseData
 
     public async Task CreateAsync(CreateProductRequest req)
     {
-        using var db = new SqlConnection(_connectionString);
+        using var db = CreateConnection();
         await db.OpenAsync();
         using var tx = db.BeginTransaction();
 
         try
         {
-            await db.ExecuteAsync("INSERT INTO Products (SKU, ItemName, Price) VALUES (@SKU, @ItemName, @Price)",
+            await db.ExecuteAsync(
+                "INSERT INTO Products (SKU, ItemName, Price) VALUES (@SKU, @ItemName, @Price)",
                 new { req.SKU, req.ItemName, req.Price }, tx);
 
-            await db.ExecuteAsync("INSERT INTO Inventory (SKU, Shelf, Qty) VALUES (@SKU, @Shelf, @Qty)",
+            await db.ExecuteAsync(
+                "INSERT INTO Inventory (SKU, Shelf, Qty) VALUES (@SKU, @Shelf, @Qty)",
                 new { req.SKU, req.Shelf, req.Qty }, tx);
 
             tx.Commit();
@@ -71,21 +73,24 @@ public class WarehouseData : IWarehouseData
         }
     }
 
-    public async Task UpdateAsync(string sku, UpdateProductRequest req)
+    public async Task<int> UpdateAsync(string sku, UpdateProductRequest req)
     {
-        using var db = new SqlConnection(_connectionString);
+        using var db = CreateConnection();
         await db.OpenAsync();
         using var tx = db.BeginTransaction();
 
         try
         {
-            await db.ExecuteAsync("UPDATE Products SET Price = @Price WHERE SKU = @SKU",
+            int pRows = await db.ExecuteAsync(
+                "UPDATE Products SET Price = @Price WHERE SKU = @SKU",
                 new { Price = req.Price, SKU = sku }, tx);
 
-            await db.ExecuteAsync("UPDATE Inventory SET Qty = @Qty, Shelf = @Shelf WHERE SKU = @SKU",
+            int iRows = await db.ExecuteAsync(
+                "UPDATE Inventory SET Qty = @Qty, Shelf = @Shelf WHERE SKU = @SKU",
                 new { Qty = req.Qty, Shelf = req.Shelf, SKU = sku }, tx);
 
             tx.Commit();
+            return pRows;
         }
         catch
         {
@@ -96,13 +101,15 @@ public class WarehouseData : IWarehouseData
 
     public async Task<int> DeleteAsync(string sku)
     {
-        using var db = new SqlConnection(_connectionString);
+        using var db = CreateConnection();
         await db.OpenAsync();
         using var tx = db.BeginTransaction();
 
         try
         {
+            // Phase 1: Child Table
             await db.ExecuteAsync("DELETE FROM Inventory WHERE SKU = @SKU", new { SKU = sku }, tx);
+            // Phase 2: Parent Table
             int rows = await db.ExecuteAsync("DELETE FROM Products WHERE SKU = @SKU", new { SKU = sku }, tx);
 
             tx.Commit();
